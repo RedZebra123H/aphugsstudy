@@ -55,6 +55,8 @@
   .cat-btn:hover,.mode-btn:hover{color:var(--ink)}
   .mode-btn.active{background:var(--accent);color:#052027;font-weight:700}
   .cat-btn.active{background:var(--target);color:#221200;font-weight:700}
+  body[data-cat="physical"] .mode-btn[data-mode="name"]{opacity:.35;cursor:not-allowed}
+  body[data-cat="physical"] .mode-btn[data-mode="name"]:hover{color:var(--muted)}
 
   .hud{display:flex;gap:12px}
   .stat{display:flex;flex-direction:column;align-items:flex-end;min-width:48px}
@@ -503,7 +505,7 @@ function revealLocate(){
 }
 
 /* ---------- NAME ---------- */
-function startName(){paintBase();buildWordBank();clearSearch();updHud();startTimer();focusSearch();}
+function startName(){paintBase();clearSearch();updHud();startTimer();focusSearch();}
 function solveItem(it){solved.add(it.key);setStateByKey(it.key,'correct');markWordBank(it.key,false);clearSearch();updRemaining();updHud();toast('\u2713 '+it.display,'good');if(done()===total())finishGame(false);}
 function revealAllName(){
   AItems().forEach(it=>{if(!solved.has(it.key)&&!revealed.has(it.key)){revealed.add(it.key);miss++;setStateByKey(it.key,'missed');markWordBank(it.key,true);}});
@@ -620,6 +622,7 @@ function requestSwitch(cat,md){pendingCat=cat;pendingMode=md;
    <div class="ov-actions"><button class="btn primary" data-act="confirm-switch">Switch to ${what}</button><button class="btn" data-act="cancel">Keep playing</button></div></div>`);
 }
 function setGame(cat,md){
+  if(cat==='physical'&&md==='name')md='locate';
   category=cat;mode=md;overlayOpen=false;hideOverlay();svg.interrupt();
   document.body.dataset.cat=cat;document.body.dataset.mode=md;
   document.querySelectorAll('.cat-btn').forEach(b=>b.classList.toggle('active',b.dataset.cat===cat));
@@ -627,14 +630,14 @@ function setGame(cat,md){
   brandTag.textContent=cat==='country'?'55 countries \u00b7 worldwide':'31 physical features';
   searchInput.placeholder=cat==='country'?'Type a country\u2026':'Type a physical feature\u2026';
   solved=new Set();revealed=new Set();miss=0;remaining=[];current=null;revealing=false;
-  locatePanel.hidden=(md!=='locate');searchPanel.hidden=(md==='locate');wordbank.hidden=(md==='locate');
+  locatePanel.hidden=(md!=='locate');searchPanel.hidden=(md==='locate');wordbank.hidden=(md!=='zoom');
   if(md!=='locate')setSearchSub(md);
   if(md==='locate'){resetZoom();startLocate();}
   else if(md==='name'){resetZoom();startName();}
   else startZoom();
 }
-document.querySelectorAll('.cat-btn').forEach(b=>b.onclick=()=>{const c=b.dataset.cat;if(overlayOpen){setGame(c,mode);return;}if(c===category)return;if(hasProgress())requestSwitch(c,mode);else setGame(c,mode);});
-document.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>{const m=b.dataset.mode;if(overlayOpen){setGame(category,m);return;}if(m===mode)return;if(hasProgress())requestSwitch(category,m);else setGame(category,m);});
+document.querySelectorAll('.cat-btn').forEach(b=>b.onclick=()=>{const c=b.dataset.cat;const md=(c==='physical'&&mode==='name')?'locate':mode;if(overlayOpen){setGame(c,md);return;}if(c===category)return;if(hasProgress())requestSwitch(c,md);else setGame(c,md);});
+document.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>{const m=b.dataset.mode;if(m==='name'&&category==='physical'){toast('Name mode is not available for the physical features','warn');return;}if(overlayOpen){setGame(category,m);return;}if(m===mode)return;if(hasProgress())requestSwitch(category,m);else setGame(category,m);});
 
 /* ---------- fullscreen (new-tab fallback for restrictive embeds) ---------- */
 const fsBtn=document.getElementById('fs-btn');
